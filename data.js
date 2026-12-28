@@ -2,7 +2,7 @@
    Sources: "Lavita Presentation" (RU and EN, 22 slides) and lavitabeachresort.com, read on 28.12.2026.
    api: address of the Apps Script web app (backend/SETUP.md). While it is empty and demo is on, accounts, offers and the admin live in this browser (demo.js). */
 window.LV = {
-  api:'', demo:true, updated:'2026-12-28',
+  api:'https://script.google.com/macros/s/AKfycbytGk8Z2RRkc4FRwgaDFI3wrhYwcnRS9s3MH1_Fwi08DlIKSdPhNBe6i8-4cDPBwyEWOQ/exec', demo:true, updated:'2026-12-28',
   company:{
     name:'Lavita Beach Resort', by:'Dashad Group', tag:'Lavita Beach Resort Hotel & Casino · Каплыджа, Северный Кипр',
     phones:[['+90 533 828 38 28', 'отдел продаж']], emails:['info@lavitabeachresort.com'], site:'https://lavitabeachresort.com', address:'Каплыджа, Северный Кипр', geo:[35.4370, 33.9485]
