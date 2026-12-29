@@ -2,6 +2,7 @@
 const {chromium} = require('playwright'), {spawn} = require('child_process'), fs = require('fs'), path = require('path');
 const B = process.env.BASE || 'http://localhost:8765/', PORT = process.env.PORT || 8796, API = 'http://localhost:' + PORT + '/', dir = path.join(__dirname, '..');
 const gs = path.join(dir, 'backend/Code.gs'), srv = spawn('node', [path.join(dir, 'tests/mock/server.js'), gs, PORT]), ADMIN = process.env.MOCK_ADMIN || 'mock-admin-pass';
+const LOGIN = fs.readFileSync(path.join(__dirname, '..', 'backend', 'Code.gs'), 'utf8').match(/ADMIN_LOGIN = '([^']*)'/)[1];
 const data = fs.readFileSync(path.join(dir, 'data.js'), 'utf8').replace(/api: *'[^']*'/, "api:'" + API + "'");
 let fails = 0; const errs = [], ok = (c, m) => {if (!c) fails++; console.log((c ? 'OK   ' : 'FAIL ') + m)};
 const TEL = '+90 500 000 00 77';
@@ -17,7 +18,7 @@ const TEL = '+90 500 000 00 77';
   await A.goto(B + '#/u/lav/jun-s'); await A.waitForSelector('#calbox .wk'); await A.click('#calbox .wk[data-w="30"]'); await A.click('[data-act=addcalc]'); await A.waitForTimeout(2500);
   await login(C, 'wrong-pass'); ok(/Неверный пароль/.test(await err(C)), 'a wrong password is refused'); await login(C, 'first-pass'); ok(await inside(C), 'login on the second device');
   await C.goto(B + '?o=1#/offers'); await C.waitForTimeout(900); ok((await C.textContent('#app')).includes('Junior Silver'), 'the offer is on the second device');
-  await D.goto(B + '#/admin'); await D.waitForSelector('#admf'); ok(!(await D.inputValue('#admf [name=key]')), 'no password hint when the server is on'); await D.fill('#admf [name=key]', ADMIN); await D.click('#admf button.gold'); await D.waitForSelector('.adm-t');
+  await D.goto(B + '#/admin'); await D.waitForSelector('#admf'); ok(!(await D.inputValue('#admf [name=key]')), 'no password hint when the server is on'); await D.fill('[name=login]', LOGIN); await D.fill('#admf [name=key]', ADMIN); await D.click('#admf button.gold'); await D.waitForSelector('.adm-t');
   const row = await D.textContent('.adm-t'); ok(row.includes('agent@example.com') && row.includes('500'), 'the admin sees the agent with phone and email');
   await D.click('[data-act=atab][data-k=units]'); for (const [v, w] of [['r', 28], ['s', 30]]) {await D.click('[data-act=abrush][data-v=' + v + ']'); await D.click('[data-act=awk][data-w="' + w + '"]'); await D.waitForTimeout(500)}
   await C.goto(B + '?o=2#/u/lav/jun-s'); await C.waitForTimeout(1200); ok(await C.locator('#calbox .st-r[data-w="28"]').count() === 1 && await C.locator('#calbox .st-s[data-w="30"]').count() === 1, 'agents see the marked weeks');

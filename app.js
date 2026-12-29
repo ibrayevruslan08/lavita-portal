@@ -649,20 +649,20 @@ function lightbox(list, i){
 }
 
 /* ---------- admin ---------- */
-let ADM = {key:sessionStorage.getItem('lv-admin') || '', tab:'agents', data:null, q:'', c:'jun', brush:'r', busy:false, err:''};
+let ADM = {login:sessionStorage.getItem('lv-admin-login') || '', key:sessionStorage.getItem('lv-admin') || '', tab:'agents', data:null, q:'', c:'jun', brush:'r', busy:false, err:''};
 const fdt = v => {if (!v) return '—'; const d = new Date(v); return isNaN(d) ? esc(v) : pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes())};
 async function adminLoad(){
   ADM.busy = true; ADM.err = ''; if (route().v === 'admin') render();
-  const r = await api('admin', {admin:ADM.key});
+  const r = await api('admin', {adminLogin:ADM.login, admin:ADM.key});
   ADM.busy = false;
-  if (r && r.ok) {ADM.data = r; applyStatus(r.units); sessionStorage.setItem('lv-admin', ADM.key)}
-  else {ADM.err = r && r.error === 'admin' ? 'Неверный пароль администратора.' : errText(r); if (r && r.error === 'admin') {ADM.key = ''; sessionStorage.removeItem('lv-admin')}}
+  if (r && r.ok) {ADM.data = r; applyStatus(r.units); sessionStorage.setItem('lv-admin-login', ADM.login); sessionStorage.setItem('lv-admin', ADM.key)}
+  else {ADM.err = r && r.error === 'admin' ? 'Неверный логин или пароль.' : errText(r); if (r && r.error === 'admin') {ADM.key = ''; sessionStorage.removeItem('lv-admin')}}
   if (route().v === 'admin') render();
 }
 function adminView(){
   const top = `<header class="adm-top"><div class="wrap">${brandHtml(true)}<b class="adm-title">Админка</b>${ADM.data ? `<nav>${[['agents', 'Агенты'], ['offers', 'КП'], ['sends', 'Реестр'], ['units', 'Недели'], ['stats', 'Статистика']].map(([k, n]) => `<button aria-pressed="${ADM.tab === k}" data-act="atab" data-k="${k}">${n}</button>`).join('')}</nav><div class="adm-r">${langHtml('dk')}<button class="btn sm ghost-w" data-act="aload">Обновить</button><button class="btn sm ghost-w" data-act="aout">Выйти</button></div>` : `<div class="adm-r">${langHtml('dk')}<a class="btn sm ghost-w" href="#/">На сайт</a></div>`}</div></header>`;
   if (!SRV) return top + `<main class="wrap adm"><section class="card adm-login"><h3>Админка готовится</h3><p>Админка откроется, как только будет подключена база агентов.</p></section></main>`;
-  if (!ADM.data) return top + `<main class="wrap adm"><form class="card adm-login" id="admf"><div class="eyebrow dk">Lavita · портал агента</div><h3>Вход администратора</h3><label class="fl"><span>Пароль менеджера</span><span class="pw"><input name="key" type="password" autocomplete="current-password" value="${esc(ADM.key || (D.demo && !D.api ? window.LVDemo.password : ''))}" required><button type="button" class="eyeb" data-act="eyepass" aria-label="Показать пароль">${ic('eye')}</button></span></label>${D.demo && !D.api ? `<p class="hint">${ic('check')} Это демо: пароль уже вписан, нажмите «Войти».</p>` : ''}<div class="err">${esc(ADM.err)}</div><button class="btn gold wide"${ADM.busy ? ' disabled' : ''}>${ADM.busy ? 'Проверяю…' : 'Войти'}</button></form></main>`;
+  if (!ADM.data) return top + `<main class="wrap adm"><form class="card adm-login" id="admf"><div class="eyebrow dk">Lavita · портал агента</div><h3>Вход администратора</h3><label class="fl"><span>Логин</span><input name="login" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(ADM.login || (D.demo && !D.api ? 'demo' : ''))}" required></label><label class="fl"><span>Пароль</span><span class="pw"><input name="key" type="password" autocomplete="current-password" value="${esc(ADM.key || (D.demo && !D.api ? window.LVDemo.password : ''))}" required><button type="button" class="eyeb" data-act="eyepass" aria-label="Показать пароль">${ic('eye')}</button></span></label>${D.demo && !D.api ? `<p class="hint">${ic('check')} Это демо: пароль уже вписан, нажмите «Войти».</p>` : ''}<div class="err">${esc(ADM.err)}</div><button class="btn gold wide"${ADM.busy ? ' disabled' : ''}>${ADM.busy ? 'Проверяю…' : 'Войти'}</button></form></main>`;
   const d = ADM.data, ag = d.agents || [], of = d.offers || [], wk = Date.now() - 7 * 864e5;
   const wks = D.cats.flatMap(c => WEEKS.map(w => weekSt(c.id, w.n))), cnt = k => wks.filter(x => x === k).length;
   const kpi = `<div class="adm-k"><div><b>${ag.length}</b><span>агентов</span></div><div><b>${ag.filter(a => new Date(a.created) > wk).length}</b><span>новых за 7 дней</span></div><div><b>${of.length}</b><span>КП собрано</span></div><div><b>${cnt('s')}</b><span>недель продано · в резерве ${cnt('r')}</span></div></div>`;
@@ -707,18 +707,18 @@ async function adminAct(a, t){
   if (a === 'abrush') {ADM.brush = t.dataset.v; redraw(); return}
   if (a === 'awk') {
     const k = weekKey(t.dataset.c, +t.dataset.w), v = weekSt(t.dataset.c, +t.dataset.w) === ADM.brush ? 'n' : ADM.brush; if (t.dataset.busy) return; t.dataset.busy = 1; t.className = t.className.replace(/st-\w/, 'st-' + v);
-    const r = await api('setStatus', {admin:ADM.key, key:k, status:v}); delete t.dataset.busy; if (r && r.ok) applyStatus(r.units); else toast(errText(r)); redraw(); return;
+    const r = await api('setStatus', {adminLogin:ADM.login, admin:ADM.key, key:k, status:v}); delete t.dataset.busy; if (r && r.ok) applyStatus(r.units); else toast(errText(r)); redraw(); return;
   }
-  if (a === 'aseed') {await api('seed', {admin:ADM.key, on:!ADM.data.agents.some(x => /^DEMO/.test(x.id))}); adminLoad(); return}
-  if (a === 'ast') {const k = t.dataset.key, v = t.dataset.v; if (UK[k].st === v) return; $$('[data-key="' + k + '"]').forEach(b => b.disabled = true); const r = await api('setStatus', {admin:ADM.key, key:k, status:v}); if (r && r.ok) {applyStatus(r.units); toast(uname(UK[k]) + ': ' + ST[v])} else toast(errText(r)); redraw(); return}
+  if (a === 'aseed') {await api('seed', {adminLogin:ADM.login, admin:ADM.key, on:!ADM.data.agents.some(x => /^DEMO/.test(x.id))}); adminLoad(); return}
+  if (a === 'ast') {const k = t.dataset.key, v = t.dataset.v; if (UK[k].st === v) return; $$('[data-key="' + k + '"]').forEach(b => b.disabled = true); const r = await api('setStatus', {adminLogin:ADM.login, admin:ADM.key, key:k, status:v}); if (r && r.ok) {applyStatus(r.units); toast(uname(UK[k]) + ': ' + ST[v])} else toast(errText(r)); redraw(); return}
   if (a === 'ocsv') {try {await navigator.clipboard.writeText(offersCsv()); toast('Таблица КП скопирована')} catch (e) {toast('Не удалось скопировать')} return}
   if (a === 'aload') {adminLoad(); return}
-  if (a === 'aout') {ADM = {...ADM, key:'', data:null}; sessionStorage.removeItem('lv-admin'); render(); return}
+  if (a === 'aout') {ADM = {...ADM, login:'', key:'', data:null}; sessionStorage.removeItem('lv-admin-login'); sessionStorage.removeItem('lv-admin'); render(); return}
   if (a === 'acsv') {try {await navigator.clipboard.writeText(agentsCsv()); toast('Таблица скопирована — вставьте в Excel или Google Таблицу')} catch (e) {toast('Не удалось скопировать')} return}
   const ag = ((ADM.data && ADM.data.agents) || []).find(x => x.id === t.dataset.id);
   if (a === 'areset' && ag) {showDlg(`<form class="wad" id="resetf" data-id="${esc(ag.id)}"><h3>Новый пароль</h3><p><b data-notr>${esc(ag.fn + ' ' + ag.ln)}, ${esc(ag.phone)}</b><br>Сообщите агенту новый пароль — он сможет поменять данные в профиле.</p><label class="fl"><span>Новый пароль (минимум 6 символов)</span><input name="np" minlength="6" required value="${Math.random().toString(36).slice(2, 10)}"></label><div class="err" id="reseterr"></div><div class="wad-a"><button class="btn gold">Сохранить пароль</button></div></form>`); return}
-  if (a === 'ablock' && ag) {const r = await api('block', {admin:ADM.key, id:ag.id, blocked:t.dataset.b === '1'}); toast(r && r.ok ? (t.dataset.b === '1' ? 'Агент заблокирован' : 'Агент разблокирован') : errText(r)); adminLoad(); return}
-  if (a === 'adel' && ag) {if (!t.classList.contains('sure')) {t.classList.add('sure'); toast('Нажмите ещё раз, чтобы удалить агента ' + ag.fn); setTimeout(() => t.classList.remove('sure'), 3000); return} const r = await api('deleteAgent', {admin:ADM.key, id:ag.id}); toast(r && r.ok ? 'Агент удалён' : errText(r)); adminLoad(); return}
+  if (a === 'ablock' && ag) {const r = await api('block', {adminLogin:ADM.login, admin:ADM.key, id:ag.id, blocked:t.dataset.b === '1'}); toast(r && r.ok ? (t.dataset.b === '1' ? 'Агент заблокирован' : 'Агент разблокирован') : errText(r)); adminLoad(); return}
+  if (a === 'adel' && ag) {if (!t.classList.contains('sure')) {t.classList.add('sure'); toast('Нажмите ещё раз, чтобы удалить агента ' + ag.fn); setTimeout(() => t.classList.remove('sure'), 3000); return} const r = await api('deleteAgent', {adminLogin:ADM.login, admin:ADM.key, id:ag.id}); toast(r && r.ok ? 'Агент удалён' : errText(r)); adminLoad(); return}
 }
 
 /* ---------- router ---------- */
@@ -832,8 +832,8 @@ document.addEventListener('change', e => {
 document.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.id === 'authf') return submitAuth(e.target);
-  if (e.target.id === 'admf') {ADM.key = new FormData(e.target).get('key'); adminLoad(); return}
-  if (e.target.id === 'resetf') {const f = e.target, np = new FormData(f).get('np'), ag = ADM.data.agents.find(x => x.id === f.dataset.id); if (String(np).length < 6) {$('#reseterr').textContent = 'Минимум 6 символов.'; return} (async () => {const r = await api('resetPassword', {admin:ADM.key, id:ag.id, hash:await sha(phoneKey(ag.phone) + ':' + np)}); if (r && r.ok) {dlgClose(); toast('Пароль изменён: ' + np, 8000)} else $('#reseterr').textContent = errText(r)})(); return}
+  if (e.target.id === 'admf') {const f = new FormData(e.target); ADM.login = String(f.get('login')).trim(); ADM.key = f.get('key'); adminLoad(); return}
+  if (e.target.id === 'resetf') {const f = e.target, np = new FormData(f).get('np'), ag = ADM.data.agents.find(x => x.id === f.dataset.id); if (String(np).length < 6) {$('#reseterr').textContent = 'Минимум 6 символов.'; return} (async () => {const r = await api('resetPassword', {adminLogin:ADM.login, admin:ADM.key, id:ag.id, hash:await sha(phoneKey(ag.phone) + ':' + np)}); if (r && r.ok) {dlgClose(); toast('Пароль изменён: ' + np, 8000)} else $('#reseterr').textContent = errText(r)})(); return}
   if (e.target.id === 'proff') {const fd = Object.fromEntries(new FormData(e.target)); saveProfile(fd); toast('Профиль сохранён'); render()}
 });
 dlg.addEventListener('click', e => {if (e.target === dlg) {dlgClose(); if (/^#\/(login|register)/.test(location.hash)) location.hash = '#/'}});
